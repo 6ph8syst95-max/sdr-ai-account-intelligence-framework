@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Sales Prompt Library</title>
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --surface: #ffffff;
+      --text: #161616;
+      --muted: #525252;
+      --border: #d6d6d6;
+      --blue: #0f62fe;
+      --red: #ee0000;
+      --shadow: 0 6px 20px rgba(0,0,0,.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      background: #161616;
+      color: #fff;
+      padding: 22px clamp(18px, 4vw, 48px);
+      border-bottom: 4px solid var(--red);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      max-width: 1120px;
+      margin: auto;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 8px 0 0;
+      color: #c6c6c6;
+      font-size: 16px;
+    }
+    .brand-mark {
+      font-weight: 700;
+      white-space: nowrap;
+      font-size: 18px;
+    }
+    .brand-mark span { color: #ff5c5c; }
+    main {
+      width: min(1120px, calc(100% - 28px));
+      margin: 28px auto 60px;
+    }
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .search {
+      width: 100%;
+      border: 1px solid #8d8d8d;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 16px;
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .count {
+      margin: 18px 2px 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .prompt-list {
+      display: grid;
+      gap: 14px;
+    }
+    .prompt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .prompt-header {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px;
+      cursor: pointer;
+      color: inherit;
+    }
+    .prompt-header strong {
+      display: block;
+      color: var(--blue);
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+    .prompt-header small {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .chevron {
+      font-size: 26px;
+      transition: transform .2s ease;
+    }
+    .prompt-header[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+    .prompt-body {
+      border-top: 1px solid var(--border);
+      padding: 18px 20px 20px;
+      background: #fafafa;
+    }
+    pre {
+      white-space: pre-wrap;
+      margin: 0 0 16px;
+      padding: 18px;
+      border-left: 4px solid var(--red);
+      background: #fff;
+      font: 15px/1.6 Arial, Helvetica, sans-serif;
+      border-radius: 8px;
+    }
+    .copy-button {
+      border: 0;
+      background: var(--blue);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-button.copied {
+      background: #198038;
+    }
+    .empty {
+      display: none;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 8px 20px 30px;
+      font-size: 13px;
+    }
+    @media (max-width: 640px) {
+      .brand { align-items: flex-start; flex-direction: column; }
+      .brand-mark { font-size: 15px; }
+      .prompt-header { padding: 16px; }
+      .prompt-body { padding: 14px 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1>AI Sales Prompt Library</h1>
+        <p>Choose a sales stage, open a prompt, and copy it into your AI assistant.</p>
+      </div>
+      <div class="brand-mark">IBM &nbsp;|&nbsp; <span>Red Hat</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="Prompt filters">
+      <input id="search" class="search" type="search" placeholder="Search prompts, topics, or sales stages…" aria-label="Search prompts">
+      <div class="tabs" role="group" aria-label="Prompt categories">
+        <button class="tab active" type="button" data-category="All">All prompts</button>
+        <button class="tab" type="button" data-category="Outreach &amp; Personalization">Outreach &amp; Personalization</button><button class="tab" type="button" data-category="Discovery &amp; Positioning">Discovery &amp; Positioning</button><button class="tab" type="button" data-category="Qualification &amp; Expansion">Qualification &amp; Expansion</button>
+      </div>
+    </section>
+
+    <p class="count" id="count"></p>
+
+    <section class="prompt-list" id="promptList">
+      
+    <article class="prompt-card" data-category="Outreach &amp; Personalization" data-search="executive trigger extractor identify executive-level business and technology triggers before outreach. from the attached sources, extract the top 5 business or technology triggers relevant to platform standardization, hybrid cloud, automation, reliability, or governance.
+
+for each trigger:
+1. explain why it matters for a senior it leader.
+2. explain how it could justify a short introductory conversation.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-0">
+        <span>
+          <strong>Executive Trigger Extractor</strong>
+          <small>Identify executive-level business and technology triggers before outreach.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-0" hidden>
+        <pre>From the attached sources, extract the top 5 business or technology triggers relevant to platform standardization, hybrid cloud, automation, reliability, or governance.
+
+For each trigger:
+1. Explain why it matters for a senior IT leader.
+2. Explain how it could justify a short introductory conversation.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-0">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Outreach &amp; Personalization" data-search="3 hyper-personalized opening lines create tailored email openings based on sourced company context. write 3 personalized email opening lines tailored to a cto or head of platform at this company.
+
+each opening line must:
+1. reference a sourced trigger.
+2. avoid product mentions.
+3. feel relevant, concise, and consultative.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-1">
+        <span>
+          <strong>3 Hyper-Personalized Opening Lines</strong>
+          <small>Create tailored email openings based on sourced company context.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-1" hidden>
+        <pre>Write 3 personalized email opening lines tailored to a CTO or Head of Platform at this company.
+
+Each opening line must:
+1. Reference a sourced trigger.
+2. Avoid product mentions.
+3. Feel relevant, concise, and consultative.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-1">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Outreach &amp; Personalization" data-search="role-specific pain hypothesis develop likely business and technology pain hypotheses by persona. if you were the cto, head of infrastructure, or director of engineering at this company, what would likely keep you up at night over the next 12 months?
+
+separate the answer by role.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-2">
+        <span>
+          <strong>Role-Specific Pain Hypothesis</strong>
+          <small>Develop likely business and technology pain hypotheses by persona.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-2" hidden>
+        <pre>If you were the CTO, Head of Infrastructure, or Director of Engineering at this company, what would likely keep you up at night over the next 12 months?
+
+Separate the answer by role.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-2">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Outreach &amp; Personalization" data-search="warm linkedin version turn the strongest outreach angle into a consultative linkedin message. convert the strongest outreach angle into a 2–3 sentence linkedin connection message that feels consultative, not sales-driven.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-3">
+        <span>
+          <strong>Warm LinkedIn Version</strong>
+          <small>Turn the strongest outreach angle into a consultative LinkedIn message.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-3" hidden>
+        <pre>Convert the strongest outreach angle into a 2–3 sentence LinkedIn connection message that feels consultative, not sales-driven.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-3">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="standardization probe uncover fragmentation, governance gaps, and platform drift. generate 5 discovery questions that uncover platform standardization maturity across business units, clouds, and teams.
+
+focus on fragmentation, governance gaps, and environment drift.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-4">
+        <span>
+          <strong>Standardization Probe</strong>
+          <small>Uncover fragmentation, governance gaps, and platform drift.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-4" hidden>
+        <pre>Generate 5 discovery questions that uncover platform standardization maturity across business units, clouds, and teams.
+
+Focus on fragmentation, governance gaps, and environment drift.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-4">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="hybrid &amp; multi-cloud probe explore hybrid-cloud complexity, portability, and operational consistency. generate 5 discovery questions to understand the company&#x27;s hybrid or multi-cloud operating model, workload portability, and operational consistency.
+
+focus on complexity, risk, and inconsistency across environments.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-5">
+        <span>
+          <strong>Hybrid &amp; Multi-Cloud Probe</strong>
+          <small>Explore hybrid-cloud complexity, portability, and operational consistency.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-5" hidden>
+        <pre>Generate 5 discovery questions to understand the company&#x27;s hybrid or multi-cloud operating model, workload portability, and operational consistency.
+
+Focus on complexity, risk, and inconsistency across environments.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-5">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="general discovery control probe cover priorities, ownership, decisions, timelines, risks, and success measures. generate 5 discovery questions that uncover:
+- strategic priorities
+- current transformation initiatives
+- ownership
+- decision criteria
+- timelines
+- risks
+- what would define success for the business over the next 12 months">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-6">
+        <span>
+          <strong>General Discovery Control Probe</strong>
+          <small>Cover priorities, ownership, decisions, timelines, risks, and success measures.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-6" hidden>
+        <pre>Generate 5 discovery questions that uncover:
+- Strategic priorities
+- Current transformation initiatives
+- Ownership
+- Decision criteria
+- Timelines
+- Risks
+- What would define success for the business over the next 12 months</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-6">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="virtualization modernization probe explore platform dependency, licensing pressure, and migration appetite. generate 5 discovery questions that uncover:
+- virtualization platform dependency
+- rising licensing costs
+- vmware/broadcom exposure
+- migration appetite
+- modernization plans for virtual machine workloads">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-7">
+        <span>
+          <strong>Virtualization Modernization Probe</strong>
+          <small>Explore platform dependency, licensing pressure, and migration appetite.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-7" hidden>
+        <pre>Generate 5 discovery questions that uncover:
+- Virtualization platform dependency
+- Rising licensing costs
+- VMware/Broadcom exposure
+- Migration appetite
+- Modernization plans for virtual machine workloads</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-7">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="containers &amp; kubernetes probe assess container maturity and kubernetes operating challenges. generate 5 discovery questions that uncover:
+- container adoption maturity
+- kubernetes operational challenges
+- developer platform needs
+- scaling complexity
+- consistency across data center and cloud environments">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-8">
+        <span>
+          <strong>Containers &amp; Kubernetes Probe</strong>
+          <small>Assess container maturity and Kubernetes operating challenges.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-8" hidden>
+        <pre>Generate 5 discovery questions that uncover:
+- Container adoption maturity
+- Kubernetes operational challenges
+- Developer platform needs
+- Scaling complexity
+- Consistency across data center and cloud environments</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-8">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="application platform probe explore developer productivity and application modernization needs. generate 5 discovery questions that uncover:
+- developer productivity barriers
+- legacy application modernization priorities
+- ci/cd maturity
+- integration challenges
+- the need for a consistent application platform across hybrid environments">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-9">
+        <span>
+          <strong>Application Platform Probe</strong>
+          <small>Explore developer productivity and application modernization needs.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-9" hidden>
+        <pre>Generate 5 discovery questions that uncover:
+- Developer productivity barriers
+- Legacy application modernization priorities
+- CI/CD maturity
+- Integration challenges
+- The need for a consistent application platform across hybrid environments</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-9">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="ai platform probe assess ai priorities, infrastructure readiness, governance, and sovereignty. generate 5 discovery questions that uncover:
+- ai business priorities
+- current pilots or experiments
+- infrastructure readiness
+- governance concerns
+- data sovereignty requirements
+- plans for production-grade private or hybrid ai deployment">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-10">
+        <span>
+          <strong>AI Platform Probe</strong>
+          <small>Assess AI priorities, infrastructure readiness, governance, and sovereignty.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-10" hidden>
+        <pre>Generate 5 discovery questions that uncover:
+- AI business priorities
+- Current pilots or experiments
+- Infrastructure readiness
+- Governance concerns
+- Data sovereignty requirements
+- Plans for production-grade private or hybrid AI deployment</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-10">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="automation &amp; efficiency probe expose manual work, bottlenecks, patching inconsistency, and drift. generate 5 questions that expose:
+- manual processes
+- operational bottlenecks
+- patching inconsistency
+- environment drift">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-11">
+        <span>
+          <strong>Automation &amp; Efficiency Probe</strong>
+          <small>Expose manual work, bottlenecks, patching inconsistency, and drift.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-11" hidden>
+        <pre>Generate 5 questions that expose:
+- Manual processes
+- Operational bottlenecks
+- Patching inconsistency
+- Environment drift</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-11">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="governance &amp; ipo readiness probe explore governance, compliance, audit readiness, and resilience. generate 5 executive-level questions that explore:
+- governance
+- compliance
+- audit readiness
+- operational resilience in an ipo-stage environment">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-12">
+        <span>
+          <strong>Governance &amp; IPO Readiness Probe</strong>
+          <small>Explore governance, compliance, audit readiness, and resilience.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-12" hidden>
+        <pre>Generate 5 executive-level questions that explore:
+- Governance
+- Compliance
+- Audit readiness
+- Operational resilience in an IPO-stage environment</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-12">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Discovery &amp; Positioning" data-search="compelling event detector identify events that could accelerate infrastructure modernization. based on this company profile, what are the top 5 potential compelling events that could accelerate infrastructure modernization?
+
+frame the answer using meddpicc thinking.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-13">
+        <span>
+          <strong>Compelling Event Detector</strong>
+          <small>Identify events that could accelerate infrastructure modernization.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-13" hidden>
+        <pre>Based on this company profile, what are the top 5 potential compelling events that could accelerate infrastructure modernization?
+
+Frame the answer using MEDDPICC thinking.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-13">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Qualification &amp; Expansion" data-search="opportunity expansion (land-and-expand map) identify adjacent red hat-relevant expansion areas over 12–18 months. based on what we know, identify adjacent red hat-relevant areas across platform, devops, secops, and data teams that could expand scope over 12–18 months.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-14">
+        <span>
+          <strong>Opportunity Expansion (Land-and-Expand Map)</strong>
+          <small>Identify adjacent Red Hat-relevant expansion areas over 12–18 months.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-14" hidden>
+        <pre>Based on what we know, identify adjacent Red Hat-relevant areas across Platform, DevOps, SecOps, and Data teams that could expand scope over 12–18 months.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-14">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Qualification &amp; Expansion" data-search="stakeholder expansion map identify additional technical and business stakeholders for the next meeting. based on this conversation, which additional stakeholders should be brought into the next meeting and why?
+
+explain each stakeholder&#x27;s likely influence and why engaging them is important.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-15">
+        <span>
+          <strong>Stakeholder Expansion Map</strong>
+          <small>Identify additional technical and business stakeholders for the next meeting.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-15" hidden>
+        <pre>Based on this conversation, which additional stakeholders should be brought into the next meeting and why?
+
+Explain each stakeholder&#x27;s likely influence and why engaging them is important.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-15">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Qualification &amp; Expansion" data-search="meddpicc builder convert call notes into a structured meddpicc assessment. convert these call notes into a meddpicc structure.
+
+clearly label:
+- metrics
+- economic buyer
+- decision criteria
+- decision process
+- pain
+- champion
+- competition
+- compelling event
+
+highlight gaps clearly and suggest follow-up questions.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-16">
+        <span>
+          <strong>MEDDPICC Builder</strong>
+          <small>Convert call notes into a structured MEDDPICC assessment.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-16" hidden>
+        <pre>Convert these call notes into a MEDDPICC structure.
+
+Clearly label:
+- Metrics
+- Economic Buyer
+- Decision Criteria
+- Decision Process
+- Pain
+- Champion
+- Competition
+- Compelling Event
+
+Highlight gaps clearly and suggest follow-up questions.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-16">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Qualification &amp; Expansion" data-search="qualification score assess opportunity strength and identify the three biggest risks. based on the notes, assess opportunity strength on a scale of 1–5.
+
+justify the score and list the top 3 risks that could impact deal progression.">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-17">
+        <span>
+          <strong>Qualification Score</strong>
+          <small>Assess opportunity strength and identify the three biggest risks.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-17" hidden>
+        <pre>Based on the notes, assess opportunity strength on a scale of 1–5.
+
+Justify the score and list the top 3 risks that could impact deal progression.</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-17">Copy Prompt</button>
+      </div>
+    </article>
+    
+    <article class="prompt-card" data-category="Qualification &amp; Expansion" data-search="bss handoff brief create an executive-ready handoff brief for bss alignment. summarize this opportunity in a 10-line executive-ready brief for bss alignment.
+
+include:
+- technical hypothesis
+- key requirements
+- recommended next meeting objective">
+      <button class="prompt-header" type="button" aria-expanded="false" aria-controls="prompt-18">
+        <span>
+          <strong>BSS Handoff Brief</strong>
+          <small>Create an executive-ready handoff brief for BSS alignment.</small>
+        </span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div class="prompt-body" id="prompt-18" hidden>
+        <pre>Summarize this opportunity in a 10-line executive-ready brief for BSS alignment.
+
+Include:
+- Technical hypothesis
+- Key requirements
+- Recommended next meeting objective</pre>
+        <button class="copy-button" type="button" data-copy-target="prompt-18">Copy Prompt</button>
+      </div>
+    </article>
+    
+    </section>
+
+    <div class="empty" id="empty">No prompts match your search.</div>
+  </main>
+
+  <footer>From Prompt to Pipeline · SDR AI Account Intelligence Framework</footer>
+
+  <script>
+    const searchInput = document.getElementById('search');
+    const cards = [...document.querySelectorAll('.prompt-card')];
+    const tabs = [...document.querySelectorAll('.tab')];
+    const count = document.getElementById('count');
+    const empty = document.getElementById('empty');
+    let activeCategory = 'All';
+
+    function filterCards() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visible = 0;
+
+      cards.forEach(card => {
+        const categoryMatch = activeCategory === 'All' || card.dataset.category === activeCategory;
+        const searchMatch = !query || card.dataset.search.includes(query);
+        const show = categoryMatch && searchMatch;
+        card.style.display = show ? '' : 'none';
+        if (show) visible += 1;
+      });
+
+      count.textContent = `${visible} prompt${visible === 1 ? '' : 's'} shown`;
+      empty.style.display = visible ? 'none' : 'block';
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeCategory = tab.dataset.category;
+        filterCards();
+      });
+    });
+
+    searchInput.addEventListener('input', filterCards);
+
+    document.querySelectorAll('.prompt-header').forEach(button => {
+      button.addEventListener('click', () => {
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+        const body = document.getElementById(button.getAttribute('aria-controls'));
+        button.setAttribute('aria-expanded', String(!expanded));
+        body.hidden = expanded;
+      });
+    });
+
+    document.querySelectorAll('.copy-button').forEach(button => {
+      button.addEventListener('click', async () => {
+        const body = document.getElementById(button.dataset.copyTarget);
+        const text = body.querySelector('pre').innerText;
+
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (error) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          textarea.remove();
+        }
+
+        const original = button.textContent;
+        button.textContent = 'Copied!';
+        button.classList.add('copied');
+        setTimeout(() => {
+          button.textContent = original;
+          button.classList.remove('copied');
+        }, 1600);
+      });
+    });
+
+    filterCards();
+  </script>
+</body>
+</html>
